@@ -59,12 +59,43 @@
             placeholder="请再次输入密码"
             show-password
             clearable
-            @keyup.enter="handleRegister"
           >
             <template #prefix>
               <el-icon><Lock /></el-icon>
             </template>
           </el-input>
+        </el-form-item>
+
+        <el-form-item label="验证码" prop="captcha">
+          <div class="captcha-wrapper">
+            <el-input
+              v-model="registerForm.captcha"
+              placeholder="请输入验证码"
+              maxlength="4"
+              clearable
+              @keyup.enter="handleRegister"
+            >
+              <template #prefix>
+                <el-icon><Key /></el-icon>
+              </template>
+            </el-input>
+            <img
+              v-if="captchaUrl"
+              :src="captchaUrl"
+              alt="验证码"
+              class="captcha-image"
+              @click="refreshCaptcha"
+              title="点击刷新验证码"
+            />
+            <el-button
+              v-else
+              type="primary"
+              size="small"
+              @click="refreshCaptcha"
+            >
+              加载验证码
+            </el-button>
+          </div>
         </el-form-item>
 
         <el-form-item>
@@ -90,10 +121,12 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { User, Lock, Message } from '@element-plus/icons-vue'
+import { User, Lock, Message, Key } from '@element-plus/icons-vue'
+import api from '@/utils/api'
+import { ElMessage } from 'element-plus'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -101,12 +134,16 @@ const authStore = useAuthStore()
 // 表单引用
 const registerFormRef = ref(null)
 
+// 验证码URL
+const captchaUrl = ref('')
+
 // 表单数据
 const registerForm = ref({
   username: '',
   email: '',
   password: '',
-  confirmPassword: ''
+  confirmPassword: '',
+  captcha: ''
 })
 
 // 加载状态
@@ -139,7 +176,16 @@ const rules = {
   ],
   confirmPassword: [
     { required: true, validator: validateConfirmPassword, trigger: 'blur' }
+  ],
+  captcha: [
+    { required: true, message: '请输入验证码', trigger: 'blur' },
+    { min: 4, max: 4, message: '请输入4位验证码', trigger: 'blur' }
   ]
+}
+
+// 刷新验证码
+const refreshCaptcha = () => {
+  captchaUrl.value = `/api/captcha/generate?t=${Date.now()}`
 }
 
 // 处理注册
@@ -152,7 +198,26 @@ const handleRegister = async () => {
 
     loading.value = true
 
-    // 调用注册接口
+    // 1. 先验证验证码
+    try {
+      const verifyResponse = await api.post('/captcha/verify', null, {
+        params: { code: registerForm.value.captcha }
+      })
+
+      if (verifyResponse.code !== 200) {
+        ElMessage.error(verifyResponse.message || '验证码错误')
+        registerForm.value.captcha = ''
+        refreshCaptcha()
+        return
+      }
+    } catch (error) {
+      ElMessage.error('验证码验证失败')
+      registerForm.value.captcha = ''
+      refreshCaptcha()
+      return
+    }
+
+    // 2. 验证码通过，进行注册
     const success = await authStore.register({
       username: registerForm.value.username,
       email: registerForm.value.email,
@@ -164,9 +229,16 @@ const handleRegister = async () => {
       setTimeout(() => {
         router.push('/login')
       }, 1500)
+    } else {
+      // 注册失败，刷新验证码
+      registerForm.value.captcha = ''
+      refreshCaptcha()
     }
   } catch (error) {
     console.error('注册失败:', error)
+    // 失败时刷新验证码
+    registerForm.value.captcha = ''
+    refreshCaptcha()
   } finally {
     loading.value = false
   }
@@ -176,6 +248,11 @@ const handleRegister = async () => {
 const goToLogin = () => {
   router.push('/login')
 }
+
+// 页面加载时获取验证码
+onMounted(() => {
+  refreshCaptcha()
+})
 </script>
 
 <style scoped>
@@ -213,5 +290,31 @@ const goToLogin = () => {
 
 :deep(.el-form-item__label) {
   font-weight: 500;
+}
+
+.captcha-wrapper {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.captcha-image {
+  width: 120px;
+  height: 40px;
+  cursor: pointer;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  transition: all 0.3s;
+  flex-shrink: 0;
+}
+
+.captcha-image:hover {
+  border-color: #409eff;
+  transform: scale(1.05);
+  box-shadow: 0 2px 8px rgba(64, 158, 255, 0.3);
+}
+
+.captcha-image:active {
+  transform: scale(0.98);
 }
 </style>

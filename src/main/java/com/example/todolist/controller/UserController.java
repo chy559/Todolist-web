@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import javax.servlet.http.HttpSession;
 import javax.validation.Valid;
 import java.util.List;
 
@@ -31,10 +32,23 @@ public class UserController {
     /**
      * 用户注册
      * POST /api/users/register
+     * 需要先通过验证码验证
      */
     @PostMapping("/register")
     public ResponseEntity<ApiResponse<UserResponseDTO>> register(
-            @Valid @RequestBody UserRegisterDTO dto) {
+            @Valid @RequestBody UserRegisterDTO dto,
+            HttpSession session) {
+        
+        // 校验验证码是否已验证
+        Boolean captchaVerified = (Boolean) session.getAttribute("captchaVerified");
+        if (captchaVerified == null || !captchaVerified) {
+            return ResponseEntity.ok(ApiResponse.error("请先完成验证码验证"));
+        }
+        
+        // 清除验证码验证状态（防止重复使用）
+        session.removeAttribute("captchaVerified");
+        
+        // 执行注册
         UserResponseDTO user = userService.registerUser(dto);
         return ResponseEntity.ok(ApiResponse.success(user));
     }
