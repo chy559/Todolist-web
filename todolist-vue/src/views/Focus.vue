@@ -405,7 +405,12 @@ const checkInProgressSession = async () => {
       }
     }
   } catch (error) {
-    console.error('检查进行中会话失败:', error)
+    // 404错误表示没有进行中的会话，这是正常情况，不需要提示
+    if (error.response && error.response.status === 404) {
+      console.log('当前没有进行中的专注会话')
+    } else {
+      console.error('检查进行中会话失败:', error)
+    }
   }
 }
 

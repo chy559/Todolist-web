@@ -32,7 +32,7 @@ api.interceptors.response.use(
   },
   (error) => {
     if (error.response) {
-      const { status, data } = error.response
+      const { status, data, config } = error.response
       
       // 处理 401 未授权
       if (status === 401) {
@@ -40,6 +40,9 @@ api.interceptors.response.use(
         localStorage.removeItem('token')
         localStorage.removeItem('user')
         window.location.href = '/login'
+      } else if (status === 404 && config.url.includes('/inprogress')) {
+        // 查询进行中的会话返回404是正常情况（表示没有进行中的会话），不显示错误
+        console.log('没有进行中的专注会话')
       } else {
         // 显示后端返回的错误信息
         ElMessage.error(data.message || '请求失败')
