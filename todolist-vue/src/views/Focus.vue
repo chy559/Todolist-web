@@ -341,7 +341,9 @@ const progress = computed(() => {
   if (!currentSession.value) return 0
   const totalSeconds = currentSession.value.duration * 60
   const elapsed = totalSeconds - remainingSeconds.value
-  return Math.min(100, Math.max(0, (elapsed / totalSeconds) * 100))
+  const percentage = Math.min(100, Math.max(0, (elapsed / totalSeconds) * 100))
+  // 保留最多一位小数
+  return parseFloat(percentage.toFixed(1))
 })
 
 const progressColor = computed(() => {
