@@ -93,7 +93,9 @@ public class FocusSession {
     public void complete() {
         this.status = SessionStatus.COMPLETED;
         if (this.startTime != null) {
-            this.actualDuration = (int) java.time.Duration.between(this.startTime, LocalDateTime.now()).toMinutes();
+            long minutes = java.time.Duration.between(this.startTime, LocalDateTime.now()).toMinutes();
+            // 即使不足1分钟也记录为0，前端会显示"不足一分钟"
+            this.actualDuration = (int) Math.max(0, minutes);
         }
     }
     
@@ -101,7 +103,9 @@ public class FocusSession {
     public void cancel() {
         this.status = SessionStatus.CANCELLED;
         if (this.startTime != null) {
-            this.actualDuration = (int) java.time.Duration.between(this.startTime, LocalDateTime.now()).toMinutes();
+            long minutes = java.time.Duration.between(this.startTime, LocalDateTime.now()).toMinutes();
+            // 即使不足1分钟也记录为0，前端会显示"不足一分钟"
+            this.actualDuration = (int) Math.max(0, minutes);
         }
     }
 

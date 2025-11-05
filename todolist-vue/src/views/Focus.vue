@@ -195,17 +195,27 @@
                   {{ getStatusText(session.status) }}
                 </el-tag>
               </div>
+              
+              <!-- 第一行：开始时间和预计结束时间 -->
               <div class="session-meta">
                 <span v-if="session.startTime">
                   开始：{{ formatTime(session.startTime) }}
                 </span>
                 <span v-if="session.endTime">
-                  结束：{{ formatTime(session.endTime) }}
-                </span>
-                <span v-if="session.actualDuration">
-                  实际：{{ session.actualDuration }} 分钟
+                  预计结束：{{ formatTime(session.endTime) }}
                 </span>
               </div>
+              
+              <!-- 第二行：实际结束时间和实际时长 -->
+              <div v-if="session.status === 'COMPLETED' || session.status === 'CANCELLED'" class="session-actual">
+                <span v-if="session.startTime">
+                  实际结束：{{ formatActualEndTime(session.startTime, session.actualDuration) }}
+                </span>
+                <span class="actual-duration-badge">
+                  实际时长：{{ formatActualDuration(session.actualDuration) }}
+                </span>
+              </div>
+              
               <div v-if="session.notes" class="session-notes-text">
                 {{ session.notes }}
               </div>
@@ -636,6 +646,31 @@ const formatTime = (dateStr) => {
   }
 }
 
+// 计算并格式化实际结束时间
+const formatActualEndTime = (startTimeStr, actualDurationMinutes) => {
+  if (!startTimeStr) return ''
+  try {
+    const startTime = new Date(startTimeStr)
+    // 即使actualDuration为0或null，也使用当前时间作为实际结束时间
+    const duration = actualDurationMinutes || 0
+    const actualEndTime = new Date(startTime.getTime() + duration * 60 * 1000)
+    return format(actualEndTime, 'HH:mm:ss')
+  } catch {
+    return ''
+  }
+}
+
+// 格式化实际时长（处理不足1分钟的情况）
+const formatActualDuration = (actualDurationMinutes) => {
+  if (actualDurationMinutes === null || actualDurationMinutes === undefined) {
+    return '未记录'
+  }
+  if (actualDurationMinutes < 1) {
+    return '不足一分钟'
+  }
+  return `${actualDurationMinutes} 分钟`
+}
+
 // 初始化
 onMounted(() => {
   loadStatistics()
@@ -856,6 +891,23 @@ h2 {
   font-size: 13px;
   color: #909399;
   margin-bottom: 4px;
+}
+
+.session-actual {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: #606266;
+  margin-bottom: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed #E4E7ED;
+  margin-top: 4px;
+}
+
+.actual-duration-badge {
+  color: #67C23A;
+  font-weight: 600;
 }
 
 .session-notes-text {
