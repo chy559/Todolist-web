@@ -1,23 +1,42 @@
 <template>
   <div class="anniversary-container">
-    <!-- 即将到来的纪念日倒计时 -->
-    <el-row :gutter="20" class="countdown-row">
-      <el-col v-for="anniversary in upcomingTop3" :key="anniversary.id" :xs="24" :sm="8">
-        <el-card class="countdown-card" :class="`type-${anniversary.type.toLowerCase()}`">
-          <div class="countdown-content">
-            <div class="countdown-icon">{{ getTypeIcon(anniversary.type) }}</div>
-            <div class="countdown-info">
-              <div class="countdown-title">{{ anniversary.title }}</div>
-              <div class="countdown-date">{{ formatDate(anniversary.targetDate) }}</div>
+    <!-- 需要提醒的纪念日倒计时 -->
+    <div v-if="upcomingAnniversaries.length > 0">
+      <div class="section-title">
+        <h3>🔔 需要提醒的纪念日</h3>
+        <span class="section-subtitle">根据设置的提前提醒天数显示</span>
+      </div>
+      <el-row :gutter="20" class="countdown-row">
+        <el-col v-for="anniversary in upcomingTop3" :key="anniversary.id" :xs="24" :sm="8">
+          <el-card class="countdown-card" :class="`type-${anniversary.type.toLowerCase()}`">
+            <div class="countdown-content">
+              <div class="countdown-icon">{{ getTypeIcon(anniversary.type) }}</div>
+              <div class="countdown-info">
+                <div class="countdown-title">{{ anniversary.title }}</div>
+                <div class="countdown-date">{{ formatDate(anniversary.targetDate) }}</div>
+                <div v-if="anniversary.remindDaysBefore" class="remind-info">
+                  ⏰ 提前{{ anniversary.remindDaysBefore }}天提醒
+                </div>
+              </div>
+              <div class="countdown-days">
+                <div class="days-number">{{ Math.abs(anniversary.daysUntil) }}</div>
+                <div class="days-label">{{ getCountdownText(anniversary.daysUntil) }}</div>
+              </div>
             </div>
-            <div class="countdown-days">
-              <div class="days-number">{{ Math.abs(anniversary.daysUntil) }}</div>
-              <div class="days-label">{{ getCountdownText(anniversary.daysUntil) }}</div>
-            </div>
-          </div>
-        </el-card>
-      </el-col>
-    </el-row>
+          </el-card>
+        </el-col>
+      </el-row>
+    </div>
+    <el-card v-else class="empty-remind-card">
+      <el-empty description="暂无需要提醒的纪念日" :image-size="100">
+        <template #description>
+          <p>当前没有在提醒范围内的纪念日</p>
+          <p style="font-size: 12px; color: #909399; margin-top: 8px;">
+            可以为纪念日设置"提前提醒天数"，系统会在到达提醒时间时在此显示
+          </p>
+        </template>
+      </el-empty>
+    </el-card>
 
     <!-- 日历和操作区 -->
     <el-row :gutter="20">
@@ -261,7 +280,8 @@ const loadAllAnniversaries = async () => {
 const loadUpcoming = async () => {
   if (!userId.value) return
   try {
-    const res = await anniversaryService.getUpcomingAnniversaries(userId.value, 30)
+    // 改为获取需要提醒的纪念日（根据每个纪念日的提前提醒天数判断）
+    const res = await anniversaryService.getAnniversariesToRemind(userId.value)
     if (res.code === 200) upcomingAnniversaries.value = res.data || []
   } catch (e) { console.error(e) }
 }
@@ -419,4 +439,37 @@ h2 { margin: 0; font-size: 20px; color: #303133; }
 .today-icon { font-size: 20px; }
 .today-title { flex: 1; font-size: 14px; color: #303133; }
 .form-hint { margin-left: 8px; font-size: 12px; color: #909399; }
+
+/* 新增：标题区域样式 */
+.section-title { 
+  margin-bottom: 16px; 
+  text-align: center;
+}
+.section-title h3 { 
+  margin: 0 0 4px 0; 
+  font-size: 22px; 
+  color: #303133; 
+  font-weight: 600;
+}
+.section-subtitle { 
+  font-size: 13px; 
+  color: #909399; 
+}
+
+/* 新增：空状态卡片样式 */
+.empty-remind-card {
+  margin-bottom: 20px;
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  border: none;
+}
+
+/* 新增：提醒信息样式 */
+.remind-info { 
+  font-size: 12px; 
+  color: #E6A23C; 
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
 </style>
